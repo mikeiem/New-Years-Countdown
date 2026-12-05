@@ -8,17 +8,19 @@
 <meta name="theme-color" content="#000000">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23000'/%3E%3Cg stroke='%23FFD23F' stroke-width='4' stroke-linecap='round'%3E%3Cpath d='M32 32 L32 10M32 32 L50 20M32 32 L52 38M32 32 L36 54M32 32 L16 50M32 32 L12 28M32 32 L22 12'/%3E%3C/g%3E%3Ccircle cx='32' cy='32' r='5' fill='%23fff'/%3E%3C/svg%3E">
 <style>
-:root{--c:#FFD23F;--c2:#fff3b0;--dh:min(10.6vw,36vh);--off:.07}
+:root{--c:#FFD23F;--c2:#fff3b0;--dh:min(10.6vw,36vh);--off:.07;--g:.45;--g1:60%;--g2:18%}
+body.glow1{--g:1;--g1:100%;--g2:50%}
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%;background:#000;color:#fff;overflow:hidden;font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;-webkit-user-select:none;user-select:none}
-canvas#fx{position:fixed;inset:0;width:100%;height:100%;display:block}
+canvas#fx{position:fixed;inset:0;width:100%;height:100%;display:block;z-index:5;pointer-events:none;mix-blend-mode:screen}
+#bar,#world,#hint,#help,#badge{z-index:10}
 #app{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2.2vh;padding:2vh 2vw 9vh;pointer-events:none}
 #app button,#app select,#app a,#app .click{pointer-events:auto}
 /* header */
 .kick{font-size:clamp(11px,1.15vw,16px);letter-spacing:.55em;color:rgba(255,255,255,.62);text-transform:uppercase;padding-left:.55em}
-.year{font-weight:900;font-size:clamp(46px,9.5vw,150px);line-height:.95;letter-spacing:-.02em;
+.year{font-weight:900;font-size:clamp(60px,min(16vw,22vh),340px);line-height:.92;letter-spacing:-.02em;
  background:linear-gradient(100deg,#fff6d0 0%,var(--c) 35%,#fff 50%,var(--c) 65%,#ffb703 100%);background-size:250% 100%;
- -webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 6s linear infinite;filter:drop-shadow(0 0 22px color-mix(in srgb,var(--c) 45%,transparent))}
+ -webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 6s linear infinite;filter:drop-shadow(0 0 calc(26px*var(--g)) color-mix(in srgb,var(--c) var(--g2),transparent))}
 @keyframes shine{to{background-position:-250% 0}}
 .when{font-size:clamp(12px,1.3vw,18px);color:rgba(255,255,255,.7);text-align:center}
 .when b{color:#fff;font-weight:600}
@@ -30,9 +32,10 @@ canvas#fx{position:fixed;inset:0;width:100%;height:100%;display:block}
 svg.d{height:var(--dh);width:calc(var(--dh)*.6);overflow:visible}
 svg.d polygon{fill:var(--c);opacity:var(--off)}
 svg.d polygon.on{opacity:1}
-#clock .digits,#clock .colon,#clock .dot{filter:drop-shadow(0 0 calc(var(--dh)*.05) var(--c)) drop-shadow(0 0 calc(var(--dh)*.13) color-mix(in srgb,var(--c) 50%,transparent))}
-#final .big{filter:drop-shadow(0 0 2vh var(--c)) drop-shadow(0 0 6vh color-mix(in srgb,var(--c) 50%,transparent))}
-#party .py{filter:drop-shadow(0 0 1.2vh rgba(255,210,63,.6)) drop-shadow(0 0 4vh rgba(94,203,255,.35))}
+#clock .digits,#clock .colon,#clock .dot{filter:drop-shadow(0 0 calc(var(--dh)*.05*var(--g)) color-mix(in srgb,var(--c) var(--g1),transparent)) drop-shadow(0 0 calc(var(--dh)*.13*var(--g)) color-mix(in srgb,var(--c) var(--g2),transparent))}
+#final .big{filter:drop-shadow(0 0 calc(2vh*var(--g)) color-mix(in srgb,var(--c) var(--g1),transparent)) drop-shadow(0 0 calc(6vh*var(--g)) color-mix(in srgb,var(--c) var(--g2),transparent))}
+#party .py{filter:drop-shadow(0 0 calc(1.2vh*var(--g)) rgba(255,210,63,.6)) drop-shadow(0 0 calc(4vh*var(--g)) rgba(94,203,255,.35))}
+body.glow2 .year,body.glow2 #clock .digits,body.glow2 #clock .colon,body.glow2 #clock .dot,body.glow2 #final .big,body.glow2 #party .py,body.glow2 #party h1{filter:none}
 .colon{height:var(--dh);display:flex;flex-direction:column;justify-content:center;gap:calc(var(--dh)*.22)}
 .colon i,.dot i{display:block;width:calc(var(--dh)*.11);height:calc(var(--dh)*.11);border-radius:50%;background:var(--c)}
 .dot{height:var(--dh);display:flex;align-items:flex-end;padding-bottom:calc(var(--dh)*.02)}
@@ -54,7 +57,7 @@ svg.d polygon.on{opacity:1}
 #party{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:3vh;pointer-events:none;text-align:center}
 #party h1{font-weight:900;font-size:clamp(40px,9vw,160px);line-height:.95;letter-spacing:.02em;
  background:linear-gradient(90deg,#ff5e5e,#ffd23f,#5eff9c,#5ecbff,#c15eff,#ff5e5e);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;
- animation:shine 4s linear infinite;filter:drop-shadow(0 0 30px rgba(255,255,255,.35))}
+ animation:shine 4s linear infinite;filter:drop-shadow(0 0 calc(30px*var(--g)) rgba(255,255,255,.35))}
 #party .py{display:flex;gap:2.2vh}
 #party .py svg.d{height:26vh;width:15.6vh}
 #party .py svg.d polygon{fill:url(#rain)}
@@ -91,7 +94,7 @@ svg.d polygon.on{opacity:1}
 #help a{color:var(--c)}
 #help .close{margin-top:14px}
 .btn{font:600 14px "Segoe UI",system-ui,sans-serif;color:#000;background:var(--c);border:0;border-radius:999px;padding:10px 18px;cursor:pointer}
-@media (max-aspect-ratio:1/1){:root{--dh:min(10.2vw,22vh)}#final svg.d{height:38vh;width:22.8vh}#party .py svg.d{height:14vh;width:8.4vh}}
+@media (max-aspect-ratio:1/1){:root{--dh:min(10.2vw,22vh)}.year{font-size:min(24vw,16vh)}#final svg.d{height:38vh;width:22.8vh}#party .py svg.d{height:14vh;width:8.4vh}}
 @media (prefers-reduced-motion:reduce){.year,#party h1{animation:none}}
 </style>
 </head>
@@ -120,6 +123,7 @@ svg.d polygon.on{opacity:1}
   <button id="bSound" title="Sound (S)">🔈 Sound off</button>
   <button id="bColor" title="Color (C)">🎨 Color</button>
   <button id="bFw" title="Fireworks (W)">🎆 Gentle</button>
+  <button id="bGlow" title="Glow (G)">✨ Soft glow</button>
   <select id="bTz" title="Count down to midnight in…"></select>
   <button id="bTest" title="Preview the finale (P)">▶ Preview</button>
   <button id="bFull" title="Fullscreen (F)">⛶ Fullscreen</button>
@@ -129,8 +133,9 @@ svg.d polygon.on{opacity:1}
 <div id="hint">Tap 🔈 for sound · ⛶ for fullscreen · ▶ to preview midnight</div>
 <div id="help"><div class="box">
   <h2>New Year's Countdown</h2>
-  <p>Counts down to midnight on January 1 in your time zone, or pick any city from the menu. In the last 10 seconds the numbers go giant, and at midnight the full fireworks show starts.</p>
-  <p style="margin-top:10px"><b>Keys:</b> <kbd>F</kbd> fullscreen · <kbd>S</kbd> sound · <kbd>C</kbd> color · <kbd>W</kbd> fireworks level · <kbd>P</kbd> preview the finale · <kbd>Esc</kbd> exit preview</p>
+  <p>Counts down to midnight on January 1 in your time zone, or pick any city from the menu. In the last 10 seconds the numbers go giant, and at midnight the full fireworks show starts, with 20 kinds of fireworks: peonies, willows, rings, Saturns, palms, crossettes, strobes, hearts, stars, smiley faces and more.</p>
+  <p style="margin-top:10px">Too much glow on the numbers? The ✨ button switches between Soft, Bright and No glow.</p>
+  <p style="margin-top:10px"><b>Keys:</b> <kbd>F</kbd> fullscreen · <kbd>S</kbd> sound · <kbd>C</kbd> color · <kbd>G</kbd> glow · <kbd>W</kbd> fireworks level · <kbd>P</kbd> preview the finale · <kbd>Esc</kbd> exit preview</p>
   <p style="margin-top:10px"><b>On a TV:</b> open it on a laptop connected to the TV, click Fullscreen, and turn on Sound. The screen stays awake on most browsers.</p>
   <p style="margin-top:10px">The time comes from your device's clock, which is normally set automatically. Your settings are saved in this browser only.</p>
   <p style="margin-top:10px">Inspired by Mike Iem's VB.NET "BiG New Years Countdown" and "Fireworks 2020". <a href="https://mikeiem.github.io/" target="_blank" rel="noopener">More apps</a></p>
@@ -144,12 +149,14 @@ svg.d polygon.on{opacity:1}
 const KEY = "nye-countdown-v1";
 const COLORS = [["Gold", "#FFD23F"], ["Red", "#FF3B3B"], ["Green", "#2BFF6B"], ["Blue", "#3D8BFF"], ["Orange", "#FF8C1A"], ["Magenta", "#FF3DCB"], ["Cyan", "#2BF0FF"], ["White", "#F4F7FF"]];
 const FW = ["Gentle", "Party", "Off"];
+const GLOW = ["Soft glow", "Bright glow", "No glow"];
 const qs = new URLSearchParams(location.search);
-let S = { color: 0, sound: false, fw: 0, tz: "" };
+let S = { color: 0, sound: false, fw: 0, tz: "", glow: 0 };
 try { Object.assign(S, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) {}
 if (qs.get("color")) { const i = COLORS.findIndex(c => c[0].toLowerCase() === qs.get("color").toLowerCase()); if (i >= 0) S.color = i; }
 if (qs.get("tz")) S.tz = qs.get("tz");
 if (qs.get("fw")) { const i = FW.findIndex(f => f.toLowerCase() === qs.get("fw").toLowerCase()); if (i >= 0) S.fw = i; }
+if (qs.get("glow")) { const i = ["soft", "bright", "none"].indexOf(qs.get("glow").toLowerCase()); if (i >= 0) S.glow = i; }
 S.sound = false;                                           // browsers need a tap before sound can play
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
 const MY_TZ = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
@@ -297,48 +304,115 @@ let W = 0, H = 0, DPR = 1;
 function resize() {
   DPR = Math.min(2, window.devicePixelRatio || 1); W = innerWidth; H = innerHeight;
   cv.width = W * DPR; cv.height = H * DPR; cx.setTransform(DPR, 0, 0, DPR, 0, 0);
-  cx.fillStyle = "#000"; cx.fillRect(0, 0, W, H);
+  cx.clearRect(0, 0, W, H);
 }
 addEventListener("resize", resize); resize();
 const rockets = [], sparks = [];
 const rnd = (a, b) => a + Math.random() * (b - a);
+const pick = a => a[(Math.random() * a.length) | 0];
 const PAL = [[0, 100, 62], [45, 100, 58], [120, 100, 60], [200, 100, 62], [280, 100, 66], [320, 100, 64], [30, 100, 60], [170, 100, 58], [55, 100, 70]];
-function launch(big = false) {
-  const x = rnd(W * .12, W * .88);
-  const ty = rnd(H * .12, H * (big ? .32 : .45));
+const GOLD = [42, 95, 62], SILVER = [210, 15, 92];
+// 20 kinds of shells. A shuffled bag makes sure you see every kind before any repeats.
+const TYPES = ["peony", "chrysanthemum", "dahlia", "ring", "saturn", "willow", "kamuro", "palm", "crossette", "strobe",
+  "colorchange", "crackle", "heart", "star", "smiley", "spiral", "multibreak", "horsetail", "swimmers", "double"];
+const BIG = ["mega", "saturn", "crossette", "kamuro", "multibreak", "year", "mega", "double"];
+let bag = [], yearPts = null;
+function nextType() {
+  if (!bag.length) { bag = TYPES.slice(); for (let i = bag.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [bag[i], bag[j]] = [bag[j], bag[i]]; } }
+  return bag.pop();
+}
+const SC = () => Math.max(.7, Math.min(1.7, H / 900));      // scale bursts to the screen
+function launch(o = {}) {
+  let type = o.type || (o.big ? pick(BIG) : nextType());
+  if (type === "year" && !yearPts) type = "mega";
+  const shaped = ["heart", "star", "smiley", "year"].includes(type);
+  const x = o.x ?? (type === "year" ? rnd(W * .42, W * .58) : rnd(W * .12, W * .88));
+  const ty = type === "horsetail" ? rnd(H * .38, H * .5) : type === "year" ? H * rnd(.12, .14) : rnd(H * .12, H * (o.big || shaped ? .34 : .45));
   const speed = Math.sqrt(2 * 0.13 * (H - ty)) * rnd(.98, 1.04);
-  const types = ["peony", "peony", "ring", "willow", "palm", "crackle", "double", "chrys"];
-  rockets.push({ x, y: H + 5, vx: rnd(-.6, .6), vy: -speed, ty, hue: PAL[(Math.random() * PAL.length) | 0], type: big ? "big" : types[(Math.random() * types.length) | 0], t: 0 });
+  rockets.push({ x, y: H + 5, vx: shaped ? rnd(-.2, .2) : rnd(-.6, .6), vy: -speed, ty, hue: pick(PAL), type, t: 0 });
   whistle();
 }
-function burst(r) {
-  const [h, s, l] = r.hue, n = r.type === "big" ? 260 : r.type === "palm" ? 26 : r.type === "ring" ? 80 : rnd(110, 170) | 0;
-  const add = (vx, vy, o = {}) => sparks.push(Object.assign({ x: r.x, y: r.y, vx, vy, life: 1, decay: rnd(.008, .014), drag: .985, g: .045, h, s, l, size: rnd(1.4, 2.4), tw: Math.random() < .3, px: r.x, py: r.y }, o));
-  const sp = r.type === "big" ? 7.5 : rnd(3.6, 5.2);
-  for (let i = 0; i < n; i++) {
-    const a = Math.random() * Math.PI * 2;
-    if (r.type === "ring") add(Math.cos(a) * sp, Math.sin(a) * sp * .8, { decay: .011 });
-    else if (r.type === "willow") { const v = Math.sqrt(Math.random()) * sp * .85; add(Math.cos(a) * v, Math.sin(a) * v, { h: 42, s: 95, l: 60, decay: rnd(.004, .006), drag: .975, g: .03, size: 1.6 }); }
-    else if (r.type === "palm") { const v = rnd(.7, 1) * sp * 1.1; add(Math.cos(a) * v, Math.sin(a) * v, { size: 3, decay: .007, drag: .978, g: .04 }); }
-    else if (r.type === "chrys") { const v = Math.cbrt(Math.random()) * sp; add(Math.cos(a) * v, Math.sin(a) * v, { tw: true, decay: rnd(.009, .013) }); }
-    else { const v = Math.cbrt(Math.random()) * sp; add(Math.cos(a) * v, Math.sin(a) * v, r.type === "big" ? { decay: rnd(.006, .01), size: rnd(1.8, 2.8) } : {}); }
-  }
-  if (r.type === "double" || r.type === "big") {
-    const h2 = PAL[(Math.random() * PAL.length) | 0];
-    for (let i = 0; i < 70; i++) { const a = Math.random() * Math.PI * 2, v = sp * .45 * Math.cbrt(Math.random()); add(Math.cos(a) * v, Math.sin(a) * v, { h: h2[0], s: h2[1], l: h2[2] }); }
-  }
-  if (r.type === "crackle" || r.type === "big") {
-    for (let i = 0; i < 60; i++) { const a = Math.random() * Math.PI * 2, v = rnd(.5, 2.6); add(Math.cos(a) * v, Math.sin(a) * v, { h: 50, s: 20, l: 92, decay: rnd(.02, .04), size: 1.2, tw: true }); }
-    crackle((r.x / W) * 2 - 1);
-  }
-  sparks.push({ flash: true, x: r.x, y: r.y, life: 1, h, s, l });
-  boom(r.type === "big" ? 1.4 : rnd(.7, 1.1), (r.x / W) * 2 - 1);
-  if (sparks.length > 5200) sparks.splice(0, sparks.length - 5200);
+// ---- shapes, as points around (0,0) with a radius of about 1
+function heartPts(n) { const p = []; for (let i = 0; i < n; i++) { const t = i / n * Math.PI * 2; p.push([16 * Math.sin(t) ** 3 / 16, -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) / 16 + .15]); } return p; }
+function starPts(per) {
+  const v = []; for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? .42 : 1; v.push([Math.cos(a) * r, Math.sin(a) * r]); }
+  const p = []; for (let i = 0; i < 10; i++) { const [x1, y1] = v[i], [x2, y2] = v[(i + 1) % 10]; for (let j = 0; j < per; j++) p.push([x1 + (x2 - x1) * j / per, y1 + (y2 - y1) * j / per]); } return p;
 }
+function smileyPts() {
+  const p = []; for (let i = 0; i < 46; i++) { const a = i / 46 * Math.PI * 2; p.push([Math.cos(a), Math.sin(a)]); }
+  for (const ex of [-.36, .36]) for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; p.push([ex + Math.cos(a) * .08, -.3 + Math.sin(a) * .1]); }
+  for (let i = 0; i <= 16; i++) { const a = Math.PI * (.15 + .7 * i / 16); p.push([Math.cos(a) * .58, Math.sin(a) * .58 + .02]); }
+  return p;
+}
+function textPts(str) {                                    // the year as a dot-matrix, like the LED digits
+  const c = document.createElement("canvas"), w = 1000, h = 320; c.width = w; c.height = h;
+  const g = c.getContext("2d"); g.font = "900 260px 'Segoe UI', Arial, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
+  g.fillStyle = "#fff"; g.fillText(str, w / 2, h / 2);
+  const tw = Math.min(w, g.measureText(str).width), d = g.getImageData(0, 0, w, h).data, p = [], step = 11;
+  for (let y = 0; y < h; y += step) for (let x = 0; x < w; x += step) if (d[(y * w + x) * 4 + 3] > 128) p.push([(x - w / 2) / (tw / 2), (y - h / 2) / (tw / 2)]);
+  return p;
+}
+function burst(r) {
+  const [h, s, l] = r.hue, sc = SC(), X = r.x, Y = r.y, pan = (X / W) * 2 - 1;
+  const add = (vx, vy, o) => sparks.push(Object.assign({ x: X, y: Y, px: X, py: Y, vx, vy, life: 1, decay: rnd(.008, .013), drag: .985, g: .045, h, s, l, size: rnd(1.4, 2.4) }, o));
+  // fill = solid ball of stars, shell = stars mostly at the edge (how a real round shell looks)
+  const ball = (n, sp, o = {}, shell = false) => { for (let i = 0; i < n; i++) { const a = Math.random() * Math.PI * 2, u = rnd(-1, 1), v = (shell ? Math.sqrt(1 - u * u) : Math.cbrt(Math.random())) * sp; add(Math.cos(a) * v, Math.sin(a) * v, typeof o === "function" ? o(i) : o); } };
+  const ring = (n, sp, o = {}) => { const tilt = rnd(0, Math.PI), flat = rnd(.25, .75), c = Math.cos(tilt), si = Math.sin(tilt); for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2, x = Math.cos(a) * sp, y = Math.sin(a) * sp * flat; add(x * c - y * si, x * si + y * c, o); } };
+  const shape = (pts, R, o) => { const drag = .94, rot = rnd(-.22, .22), c = Math.cos(rot), si = Math.sin(rot); for (const [px, py] of pts) { const x = px * c - py * si, y = px * si + py * c; add(x * R * (1 - drag), y * R * (1 - drag), Object.assign({ drag, g: .012, decay: rnd(.0065, .0085), size: 2.2 }, typeof o === "function" ? o(px, py) : o)); } };
+  const other = () => { let p; do p = pick(PAL); while (p[0] === h); return p; };
+  const sp = rnd(3.8, 5) * sc;
+  let size = rnd(.7, 1.1);
+  switch (r.type) {
+    case "peony": ball(rnd(120, 160) | 0, sp, {}, true); break;
+    case "double": { const [h2, s2, l2] = other(); ball(120, sp, {}, true); ball(70, sp * .5, { h: h2, s: s2, l: l2 }, true); break; }
+    case "mega": { const [h2, s2, l2] = other(); ball(240, sp * 1.5, { decay: rnd(.006, .009), size: 2.6 }, true); ball(90, sp * .7, { h: h2, s: s2, l: l2, decay: .009 }, true);
+      ball(60, sp * .5, () => ({ h: SILVER[0], s: SILVER[1], l: SILVER[2], decay: rnd(.02, .035), size: 1.2, tw: true })); crackle(pan); size = 1.4; break; }
+    case "chrysanthemum": ball(130, sp, { trail: .22, th: h, tl: 80 }, true); break;
+    case "dahlia": { const [h2, s2, l2] = other(); ball(38, sp * 1.05, i => i % 2 ? { size: 3.6, decay: .009, drag: .98 } : { h: h2, s: s2, l: l2, size: 3.6, decay: .009, drag: .98 }, true); break; }
+    case "ring": { ring(72, sp, { decay: .011 }); const [h2, s2, l2] = other(); ball(22, sp * .22, { h: h2, s: s2, l: l2, decay: .02 }); break; }
+    case "saturn": { const [h2, s2, l2] = other(); ball(90, sp * .5, {}, true); ring(80, sp * 1.15, { h: h2, s: s2, l: l2, decay: .01 }); break; }
+    case "willow": ball(110, sp * .85, () => ({ h: GOLD[0], s: GOLD[1], l: GOLD[2], decay: rnd(.0035, .005), drag: .972, g: .028, size: 1.6, trail: .12, th: 38, tl: 60 })); break;
+    case "kamuro": ball(170, sp * .9, () => ({ h: 46, s: 80, l: 74, decay: rnd(.0035, .0048), drag: .965, g: .022, size: 1.4, tw: true, trail: .15, th: 44, tl: 70 })); size = 1.2; break;
+    case "palm": for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2 + rnd(-.15, .15), v = sp * rnd(1, 1.15); add(Math.cos(a) * v, Math.sin(a) * v, { size: 4.2, decay: .0075, drag: .977, g: .04, trail: .9, th: 40, tl: 66 }); } break;
+    case "crossette": for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2, v = sp * .8; add(Math.cos(a) * v, Math.sin(a) * v, { size: 2.8, decay: .01, split: { at: rnd(.55, .68), kind: "cross" }, trail: .3, th: h, tl: 80 }); } break;
+    case "strobe": ball(130, sp, () => ({ h: SILVER[0], s: SILVER[1], l: SILVER[2], decay: rnd(.006, .008), drag: .975, strobe: true, ph: Math.random() * 3 }), true); break;
+    case "colorchange": { const [h2, s2] = other(); ball(140, sp, { h2, s2, hAt: rnd(.5, .65) }, true); break; }
+    case "crackle": ball(100, sp * .9, () => ({ h: GOLD[0], s: GOLD[1], l: GOLD[2], split: { at: rnd(.3, .6), kind: "pop" } })); crackle(pan); break;
+    case "heart": shape(heartPts(72), rnd(H * .1, H * .14), { h: pick([350, 335, 0]), s: 100, l: 64 }); break;
+    case "star": shape(starPts(9), rnd(H * .11, H * .15), {}); break;
+    case "smiley": shape(smileyPts(), rnd(H * .1, H * .13), { h: 50, s: 100, l: 60 }); break;
+    case "year": { const R = Math.min(W * .2, H * .34, 480); shape(yearPts, R, (px) => ({ h: ((px + 1) / 2 * 300) | 0, s: 100, l: 63, decay: rnd(.0042, .005), g: .006, size: 2.6 })); crackle(pan); size = 1.4; break; }
+    case "spiral": { const dir = Math.random() < .5 ? 1 : -1; for (let i = 0; i < 60; i++) { const a = i / 60 * Math.PI * 2, v = sp * rnd(.75, 1); add(Math.cos(a) * v, Math.sin(a) * v, { curl: .045 * dir, trail: .25, th: h, tl: 80, decay: .01, drag: .98 }); } break; }
+    case "multibreak": for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2 + rnd(-.3, .3), v = sp * rnd(.6, .8); add(Math.cos(a) * v, Math.sin(a) * v, { size: 2.4, h: GOLD[0], s: GOLD[1], l: 75, decay: .012, split: { at: rnd(.55, .75), kind: "mini" }, trail: .5, th: 40, tl: 70 }); } size = .6; break;
+    case "horsetail": for (let i = 0; i < 110; i++) { const a = -Math.PI / 2 + rnd(-1.25, 1.25), v = rnd(1, 3.2) * sc; add(Math.cos(a) * v, Math.sin(a) * v, { h: GOLD[0], s: 70, l: 78, decay: rnd(.005, .007), drag: .99, g: .055, size: 1.5, trail: .18, th: 42, tl: 70 }); } size = .8; break;
+    case "swimmers": ball(46, sp * .85, () => ({ wig: .35 * sc, decay: rnd(.009, .012), size: 1.8, drag: .975, g: .02, trail: .3, th: h, tl: 80 })); break;
+  }
+  sparks.push({ flash: true, x: X, y: Y, life: 1, h, s, l, big: r.type === "year" || r.type === "mega" });
+  boom(size, pan);
+  if (sparks.length > 6500) sparks.splice(0, sparks.length - 6500);
+}
+function splitStar(p) {
+  const sc = SC();
+  if (p.split.kind === "cross") {
+    const r0 = Math.random() * Math.PI;
+    for (let j = 0; j < 4; j++) { const a = r0 + j * Math.PI / 2, v = 2.4 * sc; sparks.push({ x: p.x, y: p.y, px: p.x, py: p.y, vx: Math.cos(a) * v + p.vx * .3, vy: Math.sin(a) * v + p.vy * .3, life: 1, decay: rnd(.018, .024), drag: .97, g: .04, h: p.h, s: p.s, l: p.l + 8, size: 1.8 }); }
+  } else if (p.split.kind === "pop") {
+    for (let j = 0; j < 6; j++) { const a = Math.random() * Math.PI * 2, v = rnd(.6, 1.6); sparks.push({ x: p.x, y: p.y, px: p.x, py: p.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: .8, decay: rnd(.05, .08), drag: .92, g: .02, h: 50, s: 30, l: 95, size: 1.1 }); }
+  } else if (p.split.kind === "mini") {
+    const [h, s, l] = pick(PAL);
+    for (let j = 0; j < 44; j++) { const a = Math.random() * Math.PI * 2, u = rnd(-1, 1), v = Math.sqrt(1 - u * u) * 2.3 * sc; sparks.push({ x: p.x, y: p.y, px: p.x, py: p.y, vx: Math.cos(a) * v + p.vx * .2, vy: Math.sin(a) * v + p.vy * .2, life: 1, decay: rnd(.014, .02), drag: .975, g: .035, h, s, l, size: 1.7 }); }
+    sparks.push({ flash: true, x: p.x, y: p.y, life: .6, h, s, l });
+    boom(.45, (p.x / W) * 2 - 1);
+  }
+}
+let idleFrames = 0;
 function stepFx(k) {
-  cx.globalCompositeOperation = "source-over";
+  // fade the old frame out (the canvas is see-through and sits over the numbers)
+  if (!rockets.length && !sparks.length) { if (++idleFrames > 90) { cx.clearRect(0, 0, W, H); return; } } else idleFrames = 0;
+  cx.globalCompositeOperation = "destination-out";
   cx.fillStyle = `rgba(0,0,0,${1 - Math.pow(0.8, k)})`; cx.fillRect(0, 0, W, H);
-  cx.globalCompositeOperation = "lighter";
+  cx.globalCompositeOperation = "lighter"; cx.lineCap = "round";
+  const tick = performance.now() / 55;
   for (let i = rockets.length - 1; i >= 0; i--) {
     const r = rockets[i]; r.t++;
     const px = r.x, py = r.y;
@@ -350,17 +424,24 @@ function stepFx(k) {
   for (let i = sparks.length - 1; i >= 0; i--) {
     const p = sparks[i];
     if (p.flash) {
-      const rad = 90 * p.life; const gr = cx.createRadialGradient(p.x, p.y, 0, p.x, p.y, rad);
+      const rad = (p.big ? 170 : 90) * p.life; const gr = cx.createRadialGradient(p.x, p.y, 0, p.x, p.y, rad);
       gr.addColorStop(0, `hsla(${p.h},${p.s}%,90%,${.5 * p.life})`); gr.addColorStop(1, "hsla(0,0%,0%,0)");
       cx.fillStyle = gr; cx.fillRect(p.x - rad, p.y - rad, rad * 2, rad * 2);
       p.life -= .12 * k; if (p.life <= 0) sparks.splice(i, 1); continue;
     }
     p.px = p.x; p.py = p.y;
-    const dr = Math.pow(p.drag, k); p.vx *= dr; p.vy = p.vy * dr + p.g * k; p.x += p.vx * k; p.y += p.vy * k; p.life -= p.decay * k;
+    const dr = Math.pow(p.drag, k); p.vx *= dr; p.vy = p.vy * dr + p.g * k;
+    if (p.curl) { const c = Math.cos(p.curl * k), si = Math.sin(p.curl * k), vx = p.vx; p.vx = vx * c - p.vy * si; p.vy = vx * si + p.vy * c; }
+    if (p.wig) { p.vx += rnd(-p.wig, p.wig) * k; p.vy += rnd(-p.wig, p.wig) * k; }
+    p.x += p.vx * k; p.y += p.vy * k; p.life -= p.decay * k;
     if (p.life <= 0 || p.y > H + 20) { sparks.splice(i, 1); continue; }
+    if (p.split && p.life < p.split.at) { splitStar(p); sparks.splice(i, 1); continue; }
+    if (p.h2 !== undefined && p.life < p.hAt) { p.h = p.h2; if (p.s2 !== undefined) p.s = p.s2; p.h2 = undefined; }
+    if (p.trail && Math.random() < p.trail * k) sparks.push({ x: p.x, y: p.y, px: p.x, py: p.y, vx: p.vx * .1 + rnd(-.3, .3), vy: p.vy * .1 + rnd(-.2, .4), life: .7, decay: rnd(.025, .045), drag: .92, g: .03, h: p.th ?? p.h, s: p.s, l: p.tl ?? 72, size: .9 });
     if (p.tw && Math.random() < .35) continue;
+    if (p.strobe && ((tick + p.ph) | 0) % 3) continue;
     const a = Math.min(1, p.life * 1.3);
-    cx.strokeStyle = `hsla(${p.h},${p.s}%,${p.l + (1 - p.life) * 10}%,${a})`;
+    cx.strokeStyle = `hsla(${p.h},${p.s}%,${Math.min(96, p.l + (1 - p.life) * 10)}%,${a})`;
     cx.lineWidth = p.size * (0.6 + p.life * .6);
     cx.beginPath(); cx.moveTo(p.px, p.py); cx.lineTo(p.x, p.y); cx.stroke();
   }
@@ -442,7 +523,7 @@ function frame(ts) {
   }
   if (st.mode === "party" && S.fw === 2 && partyStart && performance.now() - partyStart < 75000) rate = 4.5;  // the finale always plays
   launchAcc += rate * dt / 1000;
-  while (launchAcc >= 1) { launchAcc -= 1; launch(st.mode === "party" && Math.random() < .18); }
+  while (launchAcc >= 1) { launchAcc -= 1; launch({ big: st.mode === "party" && Math.random() < .18 }); }
   stepFx(Math.min(4, dt / 16.667));
   // ------- world strip ~4x/second
   if (ts - worldTick > 250) { worldTick = ts; renderWorld(t, st.year); }
@@ -451,7 +532,9 @@ function frame(ts) {
 function startParty(year) {
   partyStart = performance.now();
   const f = $("flash"); f.animate([{ opacity: .85 }, { opacity: 0 }], { duration: 900, easing: "ease-out" });
-  for (let i = 0; i < 10; i++) setTimeout(() => launch(true), i * 120);
+  try { yearPts = textPts(String(year)); } catch (e) { yearPts = null; }
+  launch({ type: "year", x: W / 2 });
+  for (let i = 1; i < 10; i++) setTimeout(() => launch({ big: true }), i * 140);
   fanfare();
 }
 $("partyBack").addEventListener("click", () => {
@@ -477,6 +560,8 @@ $("bTest").addEventListener("click", () => preview ? exitPreview() : startPrevie
 /* ---------------------------------------------------------------- controls */
 function setFw(i) { S.fw = i; $("bFw").textContent = "🎆 " + FW[i]; save(); }
 $("bFw").addEventListener("click", () => setFw((S.fw + 1) % FW.length));
+function setGlow(i) { S.glow = i; document.body.classList.remove("glow1", "glow2"); if (i) document.body.classList.add("glow" + i); $("bGlow").textContent = "✨ " + GLOW[i]; save(); }
+$("bGlow").addEventListener("click", () => setGlow((S.glow + 1) % GLOW.length));
 $("bSound").addEventListener("click", () => setSound(!S.sound));
 $("bColor").addEventListener("click", nextColor);
 function toggleFull() {
@@ -501,7 +586,7 @@ addEventListener("keydown", e => {
   if (e.target.tagName === "SELECT") return;
   const k = e.key.toLowerCase();
   if (k === "f") toggleFull(); else if (k === "s") setSound(!S.sound); else if (k === "c") nextColor();
-  else if (k === "w") setFw((S.fw + 1) % FW.length); else if (k === "p") (preview ? exitPreview() : startPreview());
+  else if (k === "g") setGlow((S.glow + 1) % GLOW.length); else if (k === "w") setFw((S.fw + 1) % FW.length); else if (k === "p") (preview ? exitPreview() : startPreview());
   else if (k === "escape" && preview) exitPreview(); else if (k === "?" || k === "h") $("help").style.display = "flex";
 });
 // auto-hide controls
@@ -518,7 +603,7 @@ let lock = null;
 async function keepAwake() { try { if ("wakeLock" in navigator && document.visibilityState === "visible") lock = await navigator.wakeLock.request("screen"); } catch (e) {} }
 document.addEventListener("visibilitychange", keepAwake); keepAwake();
 
-applyColor(); setFw(S.fw); setSound(false);
+applyColor(); setFw(S.fw); setGlow(S.glow); setSound(false);
 if (qs.has("test")) startPreview();
 window.__nye = { state: () => state(now()), midnightJan1, startPreview, exitPreview, get sim() { return sim; } };
 requestAnimationFrame(frame);
