@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>New Year's Countdown</title>
+<meta name="description" content="A giant LED New Year's countdown with a live fireworks show at midnight. Your time zone or any city, fullscreen for the TV, sound, and a world strip of who has already rung in the new year.">
+<meta name="theme-color" content="#000000">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23000'/%3E%3Cg stroke='%23FFD23F' stroke-width='4' stroke-linecap='round'%3E%3Cpath d='M32 32 L32 10M32 32 L50 20M32 32 L52 38M32 32 L36 54M32 32 L16 50M32 32 L12 28M32 32 L22 12'/%3E%3C/g%3E%3Ccircle cx='32' cy='32' r='5' fill='%23fff'/%3E%3C/svg%3E">
+<style>
+:root{--c:#FFD23F;--c2:#fff3b0;--dh:min(10.6vw,36vh);--off:.07}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#000;color:#fff;overflow:hidden;font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;-webkit-user-select:none;user-select:none}
+canvas#fx{position:fixed;inset:0;width:100%;height:100%;display:block}
+#app{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2.2vh;padding:2vh 2vw 9vh;pointer-events:none}
+#app button,#app select,#app a,#app .click{pointer-events:auto}
+/* header */
+.kick{font-size:clamp(11px,1.15vw,16px);letter-spacing:.55em;color:rgba(255,255,255,.62);text-transform:uppercase;padding-left:.55em}
+.year{font-weight:900;font-size:clamp(46px,9.5vw,150px);line-height:.95;letter-spacing:-.02em;
+ background:linear-gradient(100deg,#fff6d0 0%,var(--c) 35%,#fff 50%,var(--c) 65%,#ffb703 100%);background-size:250% 100%;
+ -webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 6s linear infinite;filter:drop-shadow(0 0 22px color-mix(in srgb,var(--c) 45%,transparent))}
+@keyframes shine{to{background-position:-250% 0}}
+.when{font-size:clamp(12px,1.3vw,18px);color:rgba(255,255,255,.7);text-align:center}
+.when b{color:#fff;font-weight:600}
+/* LED clock */
+#clock{display:flex;align-items:flex-start;gap:calc(var(--dh)*.12);cursor:pointer}
+.grp{display:flex;flex-direction:column;align-items:center;gap:calc(var(--dh)*.1)}
+.digits{display:flex;gap:calc(var(--dh)*.07)}
+.lab{font-size:clamp(9px,.95vw,14px);letter-spacing:.45em;color:rgba(255,255,255,.55);padding-left:.45em}
+svg.d{height:var(--dh);width:calc(var(--dh)*.6);overflow:visible}
+svg.d polygon{fill:var(--c);opacity:var(--off)}
+svg.d polygon.on{opacity:1}
+#clock .digits,#clock .colon,#clock .dot{filter:drop-shadow(0 0 calc(var(--dh)*.05) var(--c)) drop-shadow(0 0 calc(var(--dh)*.13) color-mix(in srgb,var(--c) 50%,transparent))}
+#final .big{filter:drop-shadow(0 0 2vh var(--c)) drop-shadow(0 0 6vh color-mix(in srgb,var(--c) 50%,transparent))}
+#party .py{filter:drop-shadow(0 0 1.2vh rgba(255,210,63,.6)) drop-shadow(0 0 4vh rgba(94,203,255,.35))}
+.colon{height:var(--dh);display:flex;flex-direction:column;justify-content:center;gap:calc(var(--dh)*.22)}
+.colon i,.dot i{display:block;width:calc(var(--dh)*.11);height:calc(var(--dh)*.11);border-radius:50%;background:var(--c)}
+.dot{height:var(--dh);display:flex;align-items:flex-end;padding-bottom:calc(var(--dh)*.02)}
+.ms svg.d{height:calc(var(--dh)*.52);width:calc(var(--dh)*.312)}
+.ms{align-self:flex-end}
+.blink .colon i{animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:.25}}
+.now{font-size:clamp(11px,1.1vw,15px);color:rgba(255,255,255,.55);letter-spacing:.06em}
+/* final ten seconds */
+#final{position:fixed;inset:0;display:none;align-items:center;justify-content:center;pointer-events:none}
+#final .big{display:flex;gap:4vh;transform-origin:center}
+#final svg.d{height:62vh;width:37.2vh}
+#final.pulse .big{animation:pulse 1s ease-out}
+@keyframes pulse{0%{transform:scale(1.18)}100%{transform:scale(1)}}
+#final .ring{position:absolute;width:70vh;height:70vh;border-radius:50%;border:3px solid var(--c);opacity:0}
+#final.pulse .ring{animation:ring 1s ease-out}
+@keyframes ring{0%{transform:scale(.4);opacity:.8}100%{transform:scale(1.5);opacity:0}}
+/* celebration */
+#party{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:3vh;pointer-events:none;text-align:center}
+#party h1{font-weight:900;font-size:clamp(40px,9vw,160px);line-height:.95;letter-spacing:.02em;
+ background:linear-gradient(90deg,#ff5e5e,#ffd23f,#5eff9c,#5ecbff,#c15eff,#ff5e5e);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;
+ animation:shine 4s linear infinite;filter:drop-shadow(0 0 30px rgba(255,255,255,.35))}
+#party .py{display:flex;gap:2.2vh}
+#party .py svg.d{height:26vh;width:15.6vh}
+#party .py svg.d polygon{fill:url(#rain)}
+#party .sub{font-size:clamp(13px,1.5vw,20px);color:rgba(255,255,255,.8)}
+#party button{margin-top:1vh}
+#flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none}
+/* world strip */
+#world{position:fixed;left:0;right:0;bottom:0;padding:10px 14px calc(10px + env(safe-area-inset-bottom));display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;
+ background:linear-gradient(0deg,rgba(0,0,0,.85),rgba(0,0,0,0));pointer-events:auto;transition:opacity .4s}
+#world::-webkit-scrollbar{display:none}
+.city{flex:0 0 auto;border:1px solid rgba(255,255,255,.14);border-radius:10px;padding:6px 10px;background:rgba(10,10,14,.6);backdrop-filter:blur(4px);min-width:118px}
+.city .n{font-size:12px;font-weight:600;color:#fff;white-space:nowrap}
+.city .t{font-size:12px;font-variant-numeric:tabular-nums;color:rgba(255,255,255,.65);white-space:nowrap}
+.city.done{border-color:color-mix(in srgb,var(--c) 60%,transparent)}
+.city.done .t{color:var(--c);font-weight:700}
+.city.soon{border-color:#fff;box-shadow:0 0 14px rgba(255,255,255,.25)}
+.city.me .n::after{content:" • you";color:var(--c);font-weight:500}
+/* controls */
+#bar{position:fixed;top:12px;right:12px;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;max-width:94vw;transition:opacity .5s;pointer-events:auto}
+#bar button,#bar select,.pill{font:600 13px/1 "Segoe UI",system-ui,sans-serif;color:#fff;background:rgba(20,20,26,.72);border:1px solid rgba(255,255,255,.2);border-radius:999px;padding:8px 12px;cursor:pointer;backdrop-filter:blur(6px)}
+#bar button:hover,#bar select:hover{border-color:var(--c)}
+#bar button.on{border-color:var(--c);color:var(--c)}
+#bar select{max-width:200px}
+#bar select option{background:#111}
+.hide #bar{opacity:0}
+.hide #world{opacity:.55}
+.hide #bar{pointer-events:none}
+#badge{position:fixed;top:14px;left:14px;font:700 12px "Segoe UI",sans-serif;letter-spacing:.2em;color:#000;background:var(--c);padding:6px 10px;border-radius:6px;display:none;pointer-events:none}
+#hint{position:fixed;left:50%;transform:translateX(-50%);bottom:84px;font-size:13px;color:rgba(255,255,255,.75);background:rgba(20,20,26,.75);border:1px solid rgba(255,255,255,.15);padding:8px 14px;border-radius:999px;transition:opacity .6s;pointer-events:none;white-space:nowrap}
+#help{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.72);pointer-events:auto}
+#help .box{max-width:520px;margin:20px;background:#0d0d12;border:1px solid rgba(255,255,255,.18);border-radius:14px;padding:22px 24px;font-size:14px;line-height:1.55;color:rgba(255,255,255,.85)}
+#help h2{font-size:18px;margin-bottom:8px;color:#fff}
+#help kbd{font:600 12px ui-monospace,monospace;border:1px solid rgba(255,255,255,.3);border-radius:4px;padding:1px 6px;color:#fff}
+#help a{color:var(--c)}
+#help .close{margin-top:14px}
+.btn{font:600 14px "Segoe UI",system-ui,sans-serif;color:#000;background:var(--c);border:0;border-radius:999px;padding:10px 18px;cursor:pointer}
+@media (max-aspect-ratio:1/1){:root{--dh:min(10.2vw,22vh)}#final svg.d{height:38vh;width:22.8vh}#party .py svg.d{height:14vh;width:8.4vh}}
+@media (prefers-reduced-motion:reduce){.year,#party h1{animation:none}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute"><defs>
+ <linearGradient id="rain" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff5e5e"/><stop offset=".3" stop-color="#ffd23f"/><stop offset=".55" stop-color="#5eff9c"/><stop offset=".8" stop-color="#5ecbff"/><stop offset="1" stop-color="#c15eff"/></linearGradient>
+</defs></svg>
+<canvas id="fx"></canvas>
+<div id="app">
+  <div class="kick">Countdown to</div>
+  <div class="year" id="yearTxt">2027</div>
+  <div class="when" id="whenTxt"></div>
+  <div id="clock" class="click blink" title="Click to change the color"></div>
+  <div class="now" id="nowTxt"></div>
+</div>
+<div id="final"><div class="ring"></div><div class="big" id="finalDigits"></div></div>
+<div id="party">
+  <h1>HAPPY NEW YEAR</h1>
+  <div class="py" id="partyYear"></div>
+  <div class="sub" id="partySub"></div>
+  <button class="btn" id="partyBack" style="pointer-events:auto">Back to the countdown</button>
+</div>
+<div id="flash"></div>
+<div id="badge">PREVIEW</div>
+<div id="bar">
+  <button id="bSound" title="Sound (S)">🔈 Sound off</button>
+  <button id="bColor" title="Color (C)">🎨 Color</button>
+  <button id="bFw" title="Fireworks (W)">🎆 Gentle</button>
+  <select id="bTz" title="Count down to midnight in…"></select>
+  <button id="bTest" title="Preview the finale (P)">▶ Preview</button>
+  <button id="bFull" title="Fullscreen (F)">⛶ Fullscreen</button>
+  <button id="bHelp" title="Help (?)">?</button>
+</div>
+<div id="world"></div>
+<div id="hint">Tap 🔈 for sound · ⛶ for fullscreen · ▶ to preview midnight</div>
+<div id="help"><div class="box">
+  <h2>New Year's Countdown</h2>
+  <p>Counts down to midnight on January 1 in your time zone, or pick any city from the menu. In the last 10 seconds the numbers go giant, and at midnight the full fireworks show starts.</p>
+  <p style="margin-top:10px"><b>Keys:</b> <kbd>F</kbd> fullscreen · <kbd>S</kbd> sound · <kbd>C</kbd> color · <kbd>W</kbd> fireworks level · <kbd>P</kbd> preview the finale · <kbd>Esc</kbd> exit preview</p>
+  <p style="margin-top:10px"><b>On a TV:</b> open it on a laptop connected to the TV, click Fullscreen, and turn on Sound. The screen stays awake on most browsers.</p>
+  <p style="margin-top:10px">The time comes from your device's clock, which is normally set automatically. Your settings are saved in this browser only.</p>
+  <p style="margin-top:10px">Inspired by Mike Iem's VB.NET "BiG New Years Countdown" and "Fireworks 2020". <a href="https://mikeiem.github.io/" target="_blank" rel="noopener">More apps</a></p>
+  <button class="btn close" id="helpClose">Got it</button>
+</div></div>
+
+<script>
+(() => {
+"use strict";
+/* ---------------------------------------------------------------- settings */
+const KEY = "nye-countdown-v1";
+const COLORS = [["Gold", "#FFD23F"], ["Red", "#FF3B3B"], ["Green", "#2BFF6B"], ["Blue", "#3D8BFF"], ["Orange", "#FF8C1A"], ["Magenta", "#FF3DCB"], ["Cyan", "#2BF0FF"], ["White", "#F4F7FF"]];
+const FW = ["Gentle", "Party", "Off"];
+const qs = new URLSearchParams(location.search);
+let S = { color: 0, sound: false, fw: 0, tz: "" };
+try { Object.assign(S, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) {}
+if (qs.get("color")) { const i = COLORS.findIndex(c => c[0].toLowerCase() === qs.get("color").toLowerCase()); if (i >= 0) S.color = i; }
+if (qs.get("tz")) S.tz = qs.get("tz");
+if (qs.get("fw")) { const i = FW.findIndex(f => f.toLowerCase() === qs.get("fw").toLowerCase()); if (i >= 0) S.fw = i; }
+S.sound = false;                                           // browsers need a tap before sound can play
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+const MY_TZ = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+const zone = () => S.tz || MY_TZ;
+
+/* ---------------------------------------------------------------- time-zone math */
+const fmtCache = {};
+function fmt(tz) {
+  return fmtCache[tz] || (fmtCache[tz] = new Intl.DateTimeFormat("en-US", { timeZone: tz, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" }));
+}
+function parts(tz, t) {
+  const o = {}; for (const p of fmt(tz).formatToParts(new Date(t))) o[p.type] = +p.value || p.value; return o;
+}
+function offset(tz, t) {
+  const p = parts(tz, t);
+  return Date.UTC(p.year, p.month - 1, p.day, p.hour % 24, p.minute, p.second) - Math.floor(t / 1000) * 1000;
+}
+function midnightJan1(year, tz) {                         // the instant Jan 1 00:00 happens in tz
+  const guess = Date.UTC(year, 0, 1);
+  let t = guess - offset(tz, guess);
+  t = guess - offset(tz, t);
+  return t;
+}
+const yearIn = (tz, t) => parts(tz, t).year;
+function validTz(tz) { try { new Intl.DateTimeFormat("en-US", { timeZone: tz }); return true; } catch (e) { return false; } }
+if (!validTz(S.tz)) S.tz = "";
+
+const CITIES = [
+  ["Kiritimati", "Pacific/Kiritimati"], ["Auckland", "Pacific/Auckland"], ["Sydney", "Australia/Sydney"], ["Tokyo", "Asia/Tokyo"],
+  ["Seoul", "Asia/Seoul"], ["Beijing", "Asia/Shanghai"], ["Manila", "Asia/Manila"], ["Bangkok", "Asia/Bangkok"], ["New Delhi", "Asia/Kolkata"],
+  ["Dubai", "Asia/Dubai"], ["Moscow", "Europe/Moscow"], ["Athens", "Europe/Athens"], ["Paris", "Europe/Paris"], ["Berlin", "Europe/Berlin"],
+  ["London", "Europe/London"], ["Rio de Janeiro", "America/Sao_Paulo"], ["Buenos Aires", "America/Argentina/Buenos_Aires"],
+  ["New York", "America/New_York"], ["Indianapolis", "America/Indiana/Indianapolis"], ["Chicago", "America/Chicago"], ["Denver", "America/Denver"],
+  ["Phoenix", "America/Phoenix"], ["Seattle", "America/Los_Angeles"], ["Los Angeles", "America/Los_Angeles"], ["Anchorage", "America/Anchorage"], ["Honolulu", "Pacific/Honolulu"]
+];
+
+/* ---------------------------------------------------------------- 7-segment digits */
+const SEG = { a: hbar(8), g: hbar(50), d: hbar(92), f: vbar(9, 10, 49), b: vbar(51, 10, 49), e: vbar(9, 51, 90), c: vbar(51, 51, 90) };
+function hbar(y) { return `13,${y - 5} 47,${y - 5} 52,${y} 47,${y + 5} 13,${y + 5} 8,${y}`; }
+function vbar(x, y1, y2) { return `${x},${y1 + 1} ${x + 5},${y1 + 6} ${x + 5},${y2 - 6} ${x},${y2 - 1} ${x - 5},${y2 - 6} ${x - 5},${y1 + 6}`; }
+const MAP = { 0: "abcdef", 1: "bc", 2: "abged", 3: "abgcd", 4: "fgbc", 5: "afgcd", 6: "afgedc", 7: "abc", 8: "abcdefg", 9: "abcdfg", "-": "g", " ": "" };
+function digitSVG() {
+  const s = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  s.setAttribute("viewBox", "0 0 60 100"); s.setAttribute("class", "d");
+  const g = document.createElementNS("http://www.w3.org/2000/svg", "g"); g.setAttribute("transform", "skewX(-6) translate(7 0)");
+  s.append(g); s._seg = {};
+  for (const k of "abcdefg") { const p = document.createElementNS("http://www.w3.org/2000/svg", "polygon"); p.setAttribute("points", SEG[k]); g.append(p); s._seg[k] = p; }
+  s._v = null; return s;
+}
+function setDigit(s, ch) {
+  if (s._v === ch) return; s._v = ch;
+  const on = MAP[ch] || "";
+  for (const k of "abcdefg") s._seg[k].classList.toggle("on", on.includes(k));
+}
+const el = (t, c, ...k) => { const e = document.createElement(t); if (c) e.className = c; e.append(...k); return e; };
+const colon = () => el("div", "colon", el("i"), el("i"));
+
+const clock = document.getElementById("clock");
+const G = {};
+function group(name, n, label, cls = "") {
+  const ds = el("div", "digits"); const arr = [];
+  for (let i = 0; i < n; i++) { const d = digitSVG(); ds.append(d); arr.push(d); }
+  const g = el("div", "grp " + cls, ds, el("div", "lab", label)); G[name] = { g, arr, ds }; return g;
+}
+clock.append(group("days", 3, "DAYS"), colon(), group("hrs", 2, "HOURS"), colon(), group("min", 2, "MINUTES"), colon(), group("sec", 2, "SECONDS"),
+  el("div", "dot", el("i")), group("ms", 3, "MS", "ms"));
+function setGroup(name, str) {
+  const g = G[name];
+  while (g.arr.length < str.length) { const d = digitSVG(); g.ds.prepend(d); g.arr.unshift(d); }
+  while (g.arr.length > str.length) { g.arr.shift().remove(); }
+  str.split("").forEach((ch, i) => setDigit(g.arr[i], ch));
+}
+const finalBox = document.getElementById("finalDigits");
+const partyYear = document.getElementById("partyYear");
+function setBig(box, str) {
+  while (box.children.length < str.length) box.append(digitSVG());
+  while (box.children.length > str.length) box.lastChild.remove();
+  str.split("").forEach((ch, i) => setDigit(box.children[i], ch));
+}
+
+/* ---------------------------------------------------------------- color */
+function applyColor() {
+  document.documentElement.style.setProperty("--c", COLORS[S.color][1]);
+  document.getElementById("bColor").textContent = "🎨 " + COLORS[S.color][0];
+}
+function nextColor() { S.color = (S.color + 1) % COLORS.length; applyColor(); save(); }
+clock.addEventListener("click", nextColor);
+
+/* ---------------------------------------------------------------- sound (synthesized, no files) */
+let AC = null, master = null, noiseBuf = null;
+function audio() {
+  if (!AC) {
+    AC = new (window.AudioContext || window.webkitAudioContext)();
+    master = AC.createGain(); master.gain.value = .55; master.connect(AC.destination);
+    noiseBuf = AC.createBuffer(1, AC.sampleRate * 2, AC.sampleRate);
+    const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  }
+  if (AC.state === "suspended") AC.resume();
+  return AC;
+}
+function boom(size = 1, pan = 0) {
+  if (!S.sound || !AC) return;
+  const t = AC.currentTime, src = AC.createBufferSource(); src.buffer = noiseBuf;
+  const lp = AC.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.setValueAtTime(1400 * size, t); lp.frequency.exponentialRampToValueAtTime(90, t + 1.1);
+  const g = AC.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.9 * Math.min(1.4, size), t + .008); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.4 + size * .4);
+  const p = AC.createStereoPanner ? AC.createStereoPanner() : null;
+  src.connect(lp); lp.connect(g);
+  if (p) { p.pan.value = Math.max(-1, Math.min(1, pan)); g.connect(p); p.connect(master); } else g.connect(master);
+  src.start(t, Math.random()); src.stop(t + 2);
+}
+function crackle(pan = 0) {
+  if (!S.sound || !AC) return;
+  const t0 = AC.currentTime + .25;
+  for (let i = 0; i < 14; i++) {
+    const t = t0 + Math.random() * .9, src = AC.createBufferSource(); src.buffer = noiseBuf;
+    const hp = AC.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 3000;
+    const g = AC.createGain(); g.gain.setValueAtTime(.18 * Math.random(), t); g.gain.exponentialRampToValueAtTime(.0001, t + .04);
+    src.connect(hp); hp.connect(g); g.connect(master); src.start(t, Math.random()); src.stop(t + .05);
+  }
+}
+function whistle() {
+  if (!S.sound || !AC || Math.random() < .5) return;
+  const t = AC.currentTime, o = AC.createOscillator(), g = AC.createGain();
+  o.type = "sine"; o.frequency.setValueAtTime(700, t); o.frequency.exponentialRampToValueAtTime(2200, t + .9);
+  g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.035, t + .1); g.gain.exponentialRampToValueAtTime(.0001, t + 1);
+  o.connect(g); g.connect(master); o.start(t); o.stop(t + 1.05);
+}
+function beep(freq = 880, len = .16, vol = .25) {
+  if (!S.sound || !AC) return;
+  const t = AC.currentTime, o = AC.createOscillator(), g = AC.createGain();
+  o.type = "sine"; o.frequency.value = freq;
+  g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + len);
+  o.connect(g); g.connect(master); o.start(t); o.stop(t + len + .02);
+}
+function fanfare() { [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => setTimeout(() => beep(f, .9, .18), i * 90)); }
+function setSound(on) {
+  S.sound = on; if (on) audio();
+  const b = document.getElementById("bSound"); b.textContent = on ? "🔊 Sound on" : "🔈 Sound off"; b.classList.toggle("on", on);
+  if (on) beep(660, .12, .15);
+}
+
+/* ---------------------------------------------------------------- fireworks */
+const cv = document.getElementById("fx"), cx = cv.getContext("2d");
+let W = 0, H = 0, DPR = 1;
+function resize() {
+  DPR = Math.min(2, window.devicePixelRatio || 1); W = innerWidth; H = innerHeight;
+  cv.width = W * DPR; cv.height = H * DPR; cx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  cx.fillStyle = "#000"; cx.fillRect(0, 0, W, H);
+}
+addEventListener("resize", resize); resize();
+const rockets = [], sparks = [];
+const rnd = (a, b) => a + Math.random() * (b - a);
+const PAL = [[0, 100, 62], [45, 100, 58], [120, 100, 60], [200, 100, 62], [280, 100, 66], [320, 100, 64], [30, 100, 60], [170, 100, 58], [55, 100, 70]];
+function launch(big = false) {
+  const x = rnd(W * .12, W * .88);
+  const ty = rnd(H * .12, H * (big ? .32 : .45));
+  const speed = Math.sqrt(2 * 0.13 * (H - ty)) * rnd(.98, 1.04);
+  const types = ["peony", "peony", "ring", "willow", "palm", "crackle", "double", "chrys"];
+  rockets.push({ x, y: H + 5, vx: rnd(-.6, .6), vy: -speed, ty, hue: PAL[(Math.random() * PAL.length) | 0], type: big ? "big" : types[(Math.random() * types.length) | 0], t: 0 });
+  whistle();
+}
+function burst(r) {
+  const [h, s, l] = r.hue, n = r.type === "big" ? 260 : r.type === "palm" ? 26 : r.type === "ring" ? 80 : rnd(110, 170) | 0;
+  const add = (vx, vy, o = {}) => sparks.push(Object.assign({ x: r.x, y: r.y, vx, vy, life: 1, decay: rnd(.008, .014), drag: .985, g: .045, h, s, l, size: rnd(1.4, 2.4), tw: Math.random() < .3, px: r.x, py: r.y }, o));
+  const sp = r.type === "big" ? 7.5 : rnd(3.6, 5.2);
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * Math.PI * 2;
+    if (r.type === "ring") add(Math.cos(a) * sp, Math.sin(a) * sp * .8, { decay: .011 });
+    else if (r.type === "willow") { const v = Math.sqrt(Math.random()) * sp * .85; add(Math.cos(a) * v, Math.sin(a) * v, { h: 42, s: 95, l: 60, decay: rnd(.004, .006), drag: .975, g: .03, size: 1.6 }); }
+    else if (r.type === "palm") { const v = rnd(.7, 1) * sp * 1.1; add(Math.cos(a) * v, Math.sin(a) * v, { size: 3, decay: .007, drag: .978, g: .04 }); }
+    else if (r.type === "chrys") { const v = Math.cbrt(Math.random()) * sp; add(Math.cos(a) * v, Math.sin(a) * v, { tw: true, decay: rnd(.009, .013) }); }
+    else { const v = Math.cbrt(Math.random()) * sp; add(Math.cos(a) * v, Math.sin(a) * v, r.type === "big" ? { decay: rnd(.006, .01), size: rnd(1.8, 2.8) } : {}); }
+  }
+  if (r.type === "double" || r.type === "big") {
+    const h2 = PAL[(Math.random() * PAL.length) | 0];
+    for (let i = 0; i < 70; i++) { const a = Math.random() * Math.PI * 2, v = sp * .45 * Math.cbrt(Math.random()); add(Math.cos(a) * v, Math.sin(a) * v, { h: h2[0], s: h2[1], l: h2[2] }); }
+  }
+  if (r.type === "crackle" || r.type === "big") {
+    for (let i = 0; i < 60; i++) { const a = Math.random() * Math.PI * 2, v = rnd(.5, 2.6); add(Math.cos(a) * v, Math.sin(a) * v, { h: 50, s: 20, l: 92, decay: rnd(.02, .04), size: 1.2, tw: true }); }
+    crackle((r.x / W) * 2 - 1);
+  }
+  sparks.push({ flash: true, x: r.x, y: r.y, life: 1, h, s, l });
+  boom(r.type === "big" ? 1.4 : rnd(.7, 1.1), (r.x / W) * 2 - 1);
+  if (sparks.length > 5200) sparks.splice(0, sparks.length - 5200);
+}
+function stepFx(k) {
+  cx.globalCompositeOperation = "source-over";
+  cx.fillStyle = `rgba(0,0,0,${1 - Math.pow(0.8, k)})`; cx.fillRect(0, 0, W, H);
+  cx.globalCompositeOperation = "lighter";
+  for (let i = rockets.length - 1; i >= 0; i--) {
+    const r = rockets[i]; r.t++;
+    const px = r.x, py = r.y;
+    r.vy += .13 * k; r.x += r.vx * k; r.y += r.vy * k;
+    cx.strokeStyle = `hsla(40,100%,75%,.9)`; cx.lineWidth = 2; cx.beginPath(); cx.moveTo(px, py); cx.lineTo(r.x, r.y); cx.stroke();
+    if (Math.random() < .7 * k) sparks.push({ x: r.x, y: r.y, vx: rnd(-.4, .4), vy: rnd(0, 1), life: .6, decay: .04, drag: .95, g: .02, h: 35, s: 100, l: 70, size: 1.2, px: r.x, py: r.y });
+    if (r.vy >= -0.4 || r.y <= r.ty) { burst(r); rockets.splice(i, 1); }
+  }
+  for (let i = sparks.length - 1; i >= 0; i--) {
+    const p = sparks[i];
+    if (p.flash) {
+      const rad = 90 * p.life; const gr = cx.createRadialGradient(p.x, p.y, 0, p.x, p.y, rad);
+      gr.addColorStop(0, `hsla(${p.h},${p.s}%,90%,${.5 * p.life})`); gr.addColorStop(1, "hsla(0,0%,0%,0)");
+      cx.fillStyle = gr; cx.fillRect(p.x - rad, p.y - rad, rad * 2, rad * 2);
+      p.life -= .12 * k; if (p.life <= 0) sparks.splice(i, 1); continue;
+    }
+    p.px = p.x; p.py = p.y;
+    const dr = Math.pow(p.drag, k); p.vx *= dr; p.vy = p.vy * dr + p.g * k; p.x += p.vx * k; p.y += p.vy * k; p.life -= p.decay * k;
+    if (p.life <= 0 || p.y > H + 20) { sparks.splice(i, 1); continue; }
+    if (p.tw && Math.random() < .35) continue;
+    const a = Math.min(1, p.life * 1.3);
+    cx.strokeStyle = `hsla(${p.h},${p.s}%,${p.l + (1 - p.life) * 10}%,${a})`;
+    cx.lineWidth = p.size * (0.6 + p.life * .6);
+    cx.beginPath(); cx.moveTo(p.px, p.py); cx.lineTo(p.x, p.y); cx.stroke();
+  }
+}
+
+/* ---------------------------------------------------------------- state & loop */
+let sim = 0, preview = false, partyDismissedFor = null, lastSec = null, partyStart = null, launchAcc = 0, lastT = performance.now();
+const CELEBRATE_MS = 30 * 60 * 1000;
+const now = () => Date.now() + sim;
+const pad = (n, w) => String(n).padStart(w, "0");
+const $ = id => document.getElementById(id);
+const tzName = tz => { try { return new Intl.DateTimeFormat("en-US", { timeZone: tz, timeZoneName: "long" }).formatToParts(new Date()).find(p => p.type === "timeZoneName").value; } catch (e) { return tz; } };
+const cityOf = tz => (CITIES.find(c => c[1] === tz) || [tz.split("/").pop().replace(/_/g, " ")])[0];
+
+function state(t) {
+  const tz = zone(), y = yearIn(tz, t);
+  const start = midnightJan1(y, tz);
+  if (t - start >= 0 && t - start < CELEBRATE_MS && partyDismissedFor !== y) return { mode: "party", year: y, since: t - start };
+  const target = midnightJan1(y + 1, tz);
+  return { mode: "count", year: y + 1, target, left: target - t };
+}
+
+function renderWorld(t, yr) {
+  const items = CITIES.map(([n, tz]) => {
+    const tgt = midnightJan1(yr, tz), left = tgt - t;
+    return { n, tz, left };
+  });
+  const me = zone();
+  items.sort((a, b) => (a.left <= 0) - (b.left <= 0) || (a.left > 0 ? a.left - b.left : b.left - a.left));
+  const w = $("world");
+  if (w.children.length !== items.length) { w.innerHTML = ""; items.forEach(() => w.append(el("div", "city", el("div", "n"), el("div", "t")))); }
+  items.forEach((c, i) => {
+    const box = w.children[i];
+    box.className = "city" + (c.left <= 0 ? " done" : c.left < 3600e3 ? " soon" : "") + (c.tz === me ? " me" : "");
+    box.children[0].textContent = c.n;
+    let txt;
+    if (c.left <= 0) txt = `🎉 ${yr} · ${fmtAgo(-c.left)}`;
+    else { const s = Math.floor(c.left / 1000), d = Math.floor(s / 86400); txt = d > 0 ? `${d}d ${pad(Math.floor(s % 86400 / 3600), 2)}h ${pad(Math.floor(s % 3600 / 60), 2)}m` : `${pad(Math.floor(s / 3600), 2)}:${pad(Math.floor(s % 3600 / 60), 2)}:${pad(s % 60, 2)}`; }
+    box.children[1].textContent = txt;
+  });
+}
+function fmtAgo(ms) { const m = Math.floor(ms / 60000); return m < 60 ? `${m} min ago` : `${Math.floor(m / 60)}h ${m % 60}m ago`; }
+
+let worldTick = 0, lastMode = null, lastWhen = "";
+function frame(ts) {
+  const dt = Math.min(100, ts - lastT); lastT = ts;
+  const t = now(), st = state(t);
+  // ------- text & digits
+  if (st.mode === "count") {
+    const L = Math.max(0, st.left), totalS = Math.floor(L / 1000);
+    const d = Math.floor(totalS / 86400), h = Math.floor(totalS % 86400 / 3600), m = Math.floor(totalS % 3600 / 60), s = totalS % 60, ms = L % 1000;
+    setGroup("days", d >= 100 ? pad(d, 3) : pad(d, 2)); setGroup("hrs", pad(h, 2)); setGroup("min", pad(m, 2)); setGroup("sec", pad(s, 2)); setGroup("ms", pad(ms, 3));
+    $("yearTxt").textContent = st.year;
+    const when = `Midnight · ${new Intl.DateTimeFormat("en-US", { timeZone: zone(), weekday: "long", month: "long", day: "numeric", year: "numeric" }).format(new Date(st.target + 1000))} · <b>${cityOf(zone())}</b> (${tzName(zone())})`;
+    if (when !== lastWhen) { $("whenTxt").innerHTML = when; lastWhen = when; }
+    $("nowTxt").textContent = "It's now " + new Intl.DateTimeFormat("en-US", { timeZone: zone(), weekday: "short", hour: "numeric", minute: "2-digit", second: "2-digit" }).format(new Date(t)) + " there";
+    const finalMode = L <= 10000 && L > 0;
+    $("final").style.display = finalMode ? "flex" : "none";
+    $("app").style.opacity = finalMode ? 0 : 1;
+    $("party").style.display = "none";
+    if (finalMode) {
+      const secs = Math.ceil(L / 1000);
+      setBig(finalBox, String(secs));
+      if (secs !== lastSec) { lastSec = secs; const f = $("final"); f.classList.remove("pulse"); void f.offsetWidth; f.classList.add("pulse"); beep(secs <= 3 ? 1046 : 880); }
+    } else lastSec = null;
+  } else {
+    if (lastMode !== "party") startParty(st.year);
+    $("app").style.opacity = 0; $("final").style.display = "none"; $("party").style.display = "flex";
+    setBig(partyYear, String(st.year));
+    $("partySub").textContent = `It's ${st.year} in ${cityOf(zone())}! 🎆`;
+  }
+  lastMode = st.mode;
+  // ------- fireworks scheduling
+  let rate = 0;                                            // launches per second
+  if (st.mode === "party") rate = partyStart && performance.now() - partyStart < 75000 ? 4.5 : (S.fw === 2 ? 0 : 1.2);
+  else if (S.fw !== 2) {
+    const L = st.left;
+    rate = L < 10000 ? 2.2 : L < 60000 ? 1.4 : L < 600000 ? .7 : (S.fw === 1 ? 1.2 : .28);
+  }
+  if (st.mode === "party" && S.fw === 2 && partyStart && performance.now() - partyStart < 75000) rate = 4.5;  // the finale always plays
+  launchAcc += rate * dt / 1000;
+  while (launchAcc >= 1) { launchAcc -= 1; launch(st.mode === "party" && Math.random() < .18); }
+  stepFx(Math.min(4, dt / 16.667));
+  // ------- world strip ~4x/second
+  if (ts - worldTick > 250) { worldTick = ts; renderWorld(t, st.year); }
+  requestAnimationFrame(frame);
+}
+function startParty(year) {
+  partyStart = performance.now();
+  const f = $("flash"); f.animate([{ opacity: .85 }, { opacity: 0 }], { duration: 900, easing: "ease-out" });
+  for (let i = 0; i < 10; i++) setTimeout(() => launch(true), i * 120);
+  fanfare();
+}
+$("partyBack").addEventListener("click", () => {
+  const st = state(now()); if (st.mode === "party") partyDismissedFor = st.year;
+  if (preview) exitPreview();
+});
+
+/* ---------------------------------------------------------------- preview (test) mode */
+function startPreview() {
+  partyDismissedFor = null;
+  const tz = zone(), y = yearIn(tz, Date.now());
+  const target = midnightJan1(y + 1, tz);
+  sim = target - 15000 - Date.now(); preview = true;
+  $("badge").style.display = "block"; $("bTest").textContent = "■ Exit preview"; $("bTest").classList.add("on");
+  if (!S.sound) hint("Tip: turn on 🔈 Sound for the full effect", 3500);
+}
+function exitPreview() {
+  sim = 0; preview = false; partyDismissedFor = null; lastMode = null;
+  $("badge").style.display = "none"; $("bTest").textContent = "▶ Preview"; $("bTest").classList.remove("on");
+}
+$("bTest").addEventListener("click", () => preview ? exitPreview() : startPreview());
+
+/* ---------------------------------------------------------------- controls */
+function setFw(i) { S.fw = i; $("bFw").textContent = "🎆 " + FW[i]; save(); }
+$("bFw").addEventListener("click", () => setFw((S.fw + 1) % FW.length));
+$("bSound").addEventListener("click", () => setSound(!S.sound));
+$("bColor").addEventListener("click", nextColor);
+function toggleFull() {
+  if (!document.fullscreenElement) (document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen || (() => {})).call(document.documentElement);
+  else (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+}
+$("bFull").addEventListener("click", toggleFull);
+$("bHelp").addEventListener("click", () => $("help").style.display = "flex");
+$("helpClose").addEventListener("click", () => $("help").style.display = "none");
+$("help").addEventListener("click", e => { if (e.target.id === "help") $("help").style.display = "none"; });
+const sel = $("bTz");
+(function fillTz() {
+  const opts = [["", `My time zone (${cityOf(MY_TZ)})`]];
+  const seen = new Set();
+  for (const [n, tz] of CITIES) if (!seen.has(tz)) { seen.add(tz); opts.push([tz, n]); }
+  if (S.tz && !seen.has(S.tz)) opts.push([S.tz, cityOf(S.tz)]);
+  for (const [v, t] of opts) { const o = document.createElement("option"); o.value = v; o.textContent = "🌍 " + t; sel.append(o); }
+  sel.value = S.tz;
+})();
+sel.addEventListener("change", () => { S.tz = sel.value; save(); lastWhen = ""; partyDismissedFor = null; if (preview) startPreview(); });
+addEventListener("keydown", e => {
+  if (e.target.tagName === "SELECT") return;
+  const k = e.key.toLowerCase();
+  if (k === "f") toggleFull(); else if (k === "s") setSound(!S.sound); else if (k === "c") nextColor();
+  else if (k === "w") setFw((S.fw + 1) % FW.length); else if (k === "p") (preview ? exitPreview() : startPreview());
+  else if (k === "escape" && preview) exitPreview(); else if (k === "?" || k === "h") $("help").style.display = "flex";
+});
+// auto-hide controls
+let idle;
+function wake() { document.body.classList.remove("hide"); clearTimeout(idle); idle = setTimeout(() => document.body.classList.add("hide"), 3500); }
+["mousemove", "touchstart", "keydown"].forEach(ev => addEventListener(ev, wake, { passive: true }));
+wake();
+// first tap anywhere unlocks audio (doesn't turn sound on by itself)
+addEventListener("pointerdown", () => { if (S.sound) audio(); }, { passive: true });
+function hint(txt, ms) { const h = $("hint"); h.textContent = txt; h.style.opacity = 1; clearTimeout(h._t); h._t = setTimeout(() => h.style.opacity = 0, ms); }
+hint("Tap 🔈 for sound · ⛶ for fullscreen · ▶ to preview midnight", 6000);
+// keep the screen awake (TV mode)
+let lock = null;
+async function keepAwake() { try { if ("wakeLock" in navigator && document.visibilityState === "visible") lock = await navigator.wakeLock.request("screen"); } catch (e) {} }
+document.addEventListener("visibilitychange", keepAwake); keepAwake();
+
+applyColor(); setFw(S.fw); setSound(false);
+if (qs.has("test")) startPreview();
+window.__nye = { state: () => state(now()), midnightJan1, startPreview, exitPreview, get sim() { return sim; } };
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
