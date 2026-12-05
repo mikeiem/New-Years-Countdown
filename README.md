@@ -2,7 +2,7 @@
 
 A giant LED countdown to midnight on January 1, with a live fireworks show when the year turns.
 
-**Open it:** https://mikeiem.github.io/new-years-countdown/
+**Open it:** https://mikeiem.github.io/New-Years-Countdown/
 
 - Big glowing 7-segment digits down to the millisecond. Click them to change the color.
 - Gentle fireworks all season, building in the last minute.
