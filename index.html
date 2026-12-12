@@ -96,15 +96,34 @@ body.glow2 .year,body.glow2 #clock .digits,body.glow2 #clock .colon,body.glow2 #
 .btn{font:600 14px "Segoe UI",system-ui,sans-serif;color:#000;background:var(--c);border:0;border-radius:999px;padding:10px 18px;cursor:pointer}
 @media (max-aspect-ratio:1/1){:root{--dh:min(10.2vw,22vh)}.year{font-size:min(24vw,16vh)}#final svg.d{height:38vh;width:22.8vh}#party .py svg.d{height:14vh;width:8.4vh}}
 @media (prefers-reduced-motion:reduce){.year,#party h1{animation:none}}
+/* ball drop: the ball's tower sits on the right (or on top, on a tall screen) and everything else moves over */
+canvas#drop{position:fixed;inset:0;width:100%;height:100%;display:none;z-index:1;pointer-events:none}
+#app,#final,#party{z-index:2;transition:padding .9s ease}
+#flash{z-index:3}
+body.balldrop{--dh:min(5.4vw,30vh)}
+body.balldrop #app,body.balldrop #final,body.balldrop #party{padding-right:40vw}
+body.balldrop .year{font-size:clamp(48px,min(9vw,18vh),220px)}
+body.balldrop #final svg.d{height:50vh;width:30vh}
+body.balldrop #party h1{font-size:clamp(34px,5.4vw,110px)}
+body.balldrop #party .py svg.d{height:20vh;width:12vh}
+@media (max-aspect-ratio:1/1){
+ body.balldrop{--dh:min(10.2vw,14vh)}
+ body.balldrop #app,body.balldrop #final,body.balldrop #party{padding:44vh 3vw 9vh}
+ body.balldrop .year{font-size:min(20vw,10vh)}
+ body.balldrop #final svg.d{height:32vh;width:19.2vh}
+ body.balldrop #party h1{font-size:9vw}
+ body.balldrop #party .py svg.d{height:10vh;width:6vh}
+}
 </style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute"><defs>
  <linearGradient id="rain" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff5e5e"/><stop offset=".3" stop-color="#ffd23f"/><stop offset=".55" stop-color="#5eff9c"/><stop offset=".8" stop-color="#5ecbff"/><stop offset="1" stop-color="#c15eff"/></linearGradient>
 </defs></svg>
+<canvas id="drop"></canvas>
 <canvas id="fx"></canvas>
 <div id="app">
-  <div class="kick">Countdown to</div>
+  <div class="kick" id="kickTxt">Countdown to</div>
   <div class="year" id="yearTxt">2027</div>
   <div class="when" id="whenTxt"></div>
   <div id="clock" class="click blink" title="Click to change the color"></div>
@@ -124,6 +143,7 @@ body.glow2 .year,body.glow2 #clock .digits,body.glow2 #clock .colon,body.glow2 #
   <button id="bColor" title="Color (C)">🎨 Color</button>
   <button id="bFw" title="Fireworks (W)">🎆 Gentle</button>
   <button id="bGlow" title="Glow (G)">✨ Soft glow</button>
+  <button id="bBall" title="Times Square-style ball drop in the last minute (B)">🪩 Ball drop</button>
   <select id="bTz" title="Count down to midnight in…"></select>
   <button id="bTest" title="Preview the finale (P)">▶ Preview</button>
   <button id="bFull" title="Fullscreen (F)">⛶ Fullscreen</button>
@@ -135,7 +155,8 @@ body.glow2 .year,body.glow2 #clock .digits,body.glow2 #clock .colon,body.glow2 #
   <h2>New Year's Countdown</h2>
   <p>Counts down to midnight on January 1 in your time zone, or pick any city from the menu. In the last 10 seconds the numbers go giant, and at midnight the full fireworks show starts, with 20 kinds of fireworks: peonies, willows, rings, Saturns, palms, crossettes, strobes, hearts, stars, smiley faces and more.</p>
   <p style="margin-top:10px">Too much glow on the numbers? The ✨ button switches between Soft, Bright and No glow.</p>
-  <p style="margin-top:10px"><b>Keys:</b> <kbd>F</kbd> fullscreen · <kbd>S</kbd> sound · <kbd>C</kbd> color · <kbd>G</kbd> glow · <kbd>W</kbd> fireworks level · <kbd>P</kbd> preview the finale · <kbd>Esc</kbd> exit preview</p>
+  <p style="margin-top:10px">🪩 <b>Ball drop:</b> 5 minutes before midnight a sparkling ball appears on its pole, like the one in Times Square. It drops during the last 60 seconds, just like the real one in New York, and lands at midnight as the year lights up and confetti falls. It drops at midnight in whichever city you count down to, so pick New York to watch it with Times Square. Turn it off with the 🪩 button.</p>
+  <p style="margin-top:10px"><b>Keys:</b> <kbd>F</kbd> fullscreen · <kbd>S</kbd> sound · <kbd>C</kbd> color · <kbd>G</kbd> glow · <kbd>W</kbd> fireworks level · <kbd>B</kbd> ball drop on/off · <kbd>P</kbd> preview the finale (the last minute with the ball drop, else 15 seconds) · <kbd>→</kbd> skip 10 seconds ahead in the preview · <kbd>Esc</kbd> exit preview</p>
   <p style="margin-top:10px"><b>On a TV:</b> open it on a laptop connected to the TV, click Fullscreen, and turn on Sound. The screen stays awake on most browsers.</p>
   <p style="margin-top:10px">The time comes from your device's clock, which is normally set automatically. Your settings are saved in this browser only.</p>
   <p style="margin-top:10px">Inspired by Mike Iem's VB.NET "BiG New Years Countdown" and "Fireworks 2020". <a href="https://mikeiem.github.io/" target="_blank" rel="noopener">More apps</a></p>
@@ -151,13 +172,14 @@ const COLORS = [["Gold", "#FFD23F"], ["Red", "#FF3B3B"], ["Green", "#2BFF6B"], [
 const FW = ["Gentle", "Party", "Off"];
 const GLOW = ["Soft glow", "Bright glow", "No glow"];
 const qs = new URLSearchParams(location.search);
-let S = { color: 0, sound: false, fw: 0, tz: "", glow: 0 };
+let S = { color: 0, sound: false, fw: 0, tz: "", glow: 0, ball: true };
 try { Object.assign(S, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) {}
 if (qs.get("color")) { const i = COLORS.findIndex(c => c[0].toLowerCase() === qs.get("color").toLowerCase()); if (i >= 0) S.color = i; }
 if (qs.get("tz")) S.tz = qs.get("tz");
 if (qs.get("fw")) { const i = FW.findIndex(f => f.toLowerCase() === qs.get("fw").toLowerCase()); if (i >= 0) S.fw = i; }
 if (qs.get("glow")) { const i = ["soft", "bright", "none"].indexOf(qs.get("glow").toLowerCase()); if (i >= 0) S.glow = i; }
-S.sound = false;                                           // browsers need a tap before sound can play
+if (qs.get("ball")) S.ball = qs.get("ball").toLowerCase() !== "off";
+S.sound = false;                                         // browsers need a tap before sound can play
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
 const MY_TZ = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
 const zone = () => S.tz || MY_TZ;
@@ -290,6 +312,17 @@ function beep(freq = 880, len = .16, vol = .25) {
   o.type = "sine"; o.frequency.value = freq;
   g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + len);
   o.connect(g); g.connect(master); o.start(t); o.stop(t + len + .02);
+}
+function cheer(vol = .25, dur = 6) {                       // a crowd roar: noise through a few voice-range filters
+  if (!S.sound || !AC) return;
+  const t = AC.currentTime;
+  for (const [f, q] of [[650, .7], [1400, .9], [2600, 1.2]]) {
+    const src = AC.createBufferSource(); src.buffer = noiseBuf; src.loop = true;
+    const bp = AC.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = f; bp.Q.value = q;
+    const g = AC.createGain(); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .9);
+    g.gain.setValueAtTime(vol, t + dur * .35); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    src.connect(bp); bp.connect(g); g.connect(master); src.start(t, Math.random()); src.stop(t + dur + .1);
+  }
 }
 function fanfare() { [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => setTimeout(() => beep(f, .9, .18), i * 90)); }
 function setSound(on) {
@@ -447,6 +480,114 @@ function stepFx(k) {
   }
 }
 
+/* ---------------------------------------------------------------- Times Square-style ball drop */
+// The ball sits on its pole for the last 5 minutes, drops during the final 60 seconds
+// (like the real one in New York), and lands at midnight as the year lights up and confetti falls.
+const dcv = document.getElementById("drop"), dx = dcv.getContext("2d");
+const BALL_SHOW = 5 * 60 * 1000, DROP_MS = 60 * 1000;
+let dropOn = false, confetti = [], confettiUntil = 0, confAcc = 0;
+function sizeDrop() { dcv.width = W * DPR; dcv.height = H * DPR; dx.setTransform(DPR, 0, 0, DPR, 0, 0); }
+addEventListener("resize", sizeDrop); sizeDrop();
+const hash = (a, b, c = 0) => { const v = Math.sin(a * 12.9898 + b * 78.233 + c * 37.719) * 43758.5453; return v - Math.floor(v); };
+function dropLayout() {                                    // same breakpoint as the CSS: tall screens put the tower on top
+  const portrait = W <= H;
+  const x0 = portrait ? 0 : W * .6, x1 = portrait ? W : W * .98, y0 = H * (portrait ? .04 : .1), y1 = H * (portrait ? .42 : .9);
+  const rw = x1 - x0, rh = y1 - y0, r = Math.min(rw * .14, rh * (portrait ? .1 : .072));
+  return { portrait, cx: (x0 + x1) / 2, r, roof: portrait ? y1 : y0 + rh * .64, signH: rh * (portrait ? .13 : .085), tw: Math.min(rw * (portrait ? .55 : .5), H * .28), top: y0 + r * 1.1 };
+}
+function drawDrop(p, lit, year, t) {                       // p: 0 = ball at the top, 1 = landed
+  const { portrait, cx, r, roof, signH, tw, top } = dropLayout();
+  const signTop = roof - signH, by = top + (signTop - r - 3 - top) * p;
+  // the tower, with two big video screens and lit windows
+  const bBot = portrait ? roof + H * .12 : H;
+  let g = dx.createLinearGradient(0, roof, 0, bBot);
+  g.addColorStop(0, "#1d1e28"); g.addColorStop(1, portrait ? "rgba(12,12,16,0)" : "#0a0a0e");
+  dx.fillStyle = g; dx.fillRect(cx - tw / 2, roof, tw, bBot - roof);
+  dx.fillStyle = "rgba(255,255,255,.08)"; dx.fillRect(cx - tw / 2, roof, tw, 2);
+  if (!portrait) {
+    [[.03, .11], [.135, .2]].forEach(([a, b], k) => {
+      const sy = roof + H * a, sh = H * (b - a), sx = cx - tw * .43, sw = tw * .86, hu = (t * 18 + k * 140) % 360;
+      const sg = dx.createLinearGradient(sx + (Math.sin(t * .7 + k) * .5 - .5) * sw, 0, sx + sw, 0);
+      sg.addColorStop(0, `hsla(${hu},90%,55%,.55)`); sg.addColorStop(1, `hsla(${(hu + 70) % 360},90%,50%,.4)`);
+      dx.fillStyle = sg; dx.fillRect(sx, sy, sw, sh);
+    });
+    dx.fillStyle = "rgba(255,214,150,.22)";
+    for (let y = roof + H * .23, i = 0; y < H; y += 14, i++) for (let x = cx - tw / 2 + 8, j = 0; x < cx + tw / 2 - 10; x += 12, j++) if (hash(i, j) > .7) dx.fillRect(x, y, 4, 6);
+  }
+  // the pole
+  const pw = Math.max(3, r * .09), pTop = top - r * 1.05;
+  g = dx.createLinearGradient(cx - pw / 2, 0, cx + pw / 2, 0);
+  g.addColorStop(0, "#555a66"); g.addColorStop(.5, "#c9ced8"); g.addColorStop(1, "#444851");
+  dx.fillStyle = g; dx.fillRect(cx - pw / 2, pTop, pw, signTop - pTop + 2);
+  dx.fillStyle = "#fff"; dx.beginPath(); dx.arc(cx, pTop, pw * .9, 0, 7); dx.fill();
+  // the year numerals on the roof: unlit bulbs until midnight
+  dx.save();
+  dx.font = `900 ${signH}px "Segoe UI", Arial, sans-serif`; dx.textAlign = "center"; dx.textBaseline = "middle";
+  const sy = roof - signH * .5, txt = String(year);
+  if (lit) {
+    const w = dx.measureText(txt).width, lg = dx.createLinearGradient(cx - w / 2, 0, cx + w / 2, 0), sh = (t * 80) % 360;
+    for (let i = 0; i <= 4; i++) lg.addColorStop(i / 4, `hsl(${(sh + i * 70) % 360},100%,65%)`);
+    dx.shadowColor = "rgba(255,255,255,.8)"; dx.shadowBlur = signH * .35; dx.fillStyle = lg;
+  } else { dx.fillStyle = "rgba(255,255,255,.1)"; dx.strokeStyle = "rgba(255,255,255,.3)"; dx.lineWidth = 1; dx.strokeText(txt, cx, sy); }
+  dx.fillText(txt, cx, sy);
+  dx.restore();
+  drawBall(cx, by, r, t, lit);
+}
+function drawBall(x, y, r, t, lit) {                       // a crystal ball of triangles, lit by changing light patterns
+  const hue = (t * 25) % 360;
+  const hg = dx.createRadialGradient(x, y, r * .5, x, y, r * 3);
+  hg.addColorStop(0, `hsla(${hue},100%,78%,${lit ? .5 : .3})`); hg.addColorStop(1, "hsla(0,0%,0%,0)");
+  dx.fillStyle = hg; dx.fillRect(x - r * 3, y - r * 3, r * 6, r * 6);
+  dx.fillStyle = "#111"; dx.beginPath(); dx.arc(x, y, r, 0, 7); dx.fill();
+  const NB = 10, NS = 22, rot = t * (lit ? .8 : .35), mode = Math.floor(t / 6) % 4, sp = Math.floor(t * 9);
+  dx.lineWidth = Math.max(.6, r * .014); dx.strokeStyle = "rgba(0,0,0,.4)"; dx.lineJoin = "round";
+  const P = (la, lo) => [x + r * Math.cos(la) * Math.sin(lo), y - r * Math.sin(la)];
+  for (let i = 0; i < NB; i++) {
+    const la0 = -Math.PI / 2 + i * Math.PI / NB, la1 = la0 + Math.PI / NB, lam = (la0 + la1) / 2;
+    for (let j = 0; j < NS; j++) {
+      const lo0 = rot + j * 2 * Math.PI / NS, lo1 = lo0 + 2 * Math.PI / NS, lom = (lo0 + lo1) / 2;
+      const nz = Math.cos(lam) * Math.cos(lom); if (nz <= 0) continue;          // facing away
+      const nx = Math.cos(lam) * Math.sin(lom), ny = Math.sin(lam);
+      const shade = .3 + .85 * Math.max(0, -.4 * nx + .5 * ny + .77 * nz);
+      let h, s, l;
+      if (mode === 0) { h = (j * 18 + i * 9 + t * 40) % 360; s = 40; l = 78; }                                  // crystal
+      else if (mode === 1) { h = (i * 36 + t * 70) % 360; s = 100; l = 60; }                                   // rainbow bands
+      else if (mode === 2) [h, s, l] = [[355, 90, 56], [0, 0, 94], [220, 95, 58]][(j + Math.floor(t * 2)) % 3]; // red, white, blue
+      else { h = ((i + j) * 28 + t * 110) % 360; s = 100; l = 62; }                                           // spiral
+      if (lit) l = Math.min(80, l + 8);
+      const a = P(la0, lo0), b = P(la0, lo1), c = P(la1, lo1), d = P(la1, lo0);
+      for (const [q, k] of [[[a, b, c], 1], [[a, c, d], 0]]) {
+        const sparkle = hash(i, j * 2 + k, sp) > (lit ? .9 : .95);
+        dx.fillStyle = `hsl(${h},${sparkle ? 20 : s}%,${sparkle ? 97 : Math.min(95, l * shade + (k ? 5 : -3))}%)`;
+        dx.beginPath(); dx.moveTo(q[0][0], q[0][1]); dx.lineTo(q[1][0], q[1][1]); dx.lineTo(q[2][0], q[2][1]); dx.closePath(); dx.fill(); dx.stroke();
+      }
+    }
+  }
+  const sg = dx.createRadialGradient(x - r * .38, y - r * .42, 0, x - r * .38, y - r * .42, r * .75);
+  sg.addColorStop(0, "rgba(255,255,255,.55)"); sg.addColorStop(1, "rgba(255,255,255,0)");
+  dx.fillStyle = sg; dx.beginPath(); dx.arc(x, y, r, 0, 7); dx.fill();
+  dx.strokeStyle = `hsla(${hue},100%,85%,.5)`; dx.lineWidth = Math.max(1, r * .03); dx.stroke();
+}
+const CONF = [[0, 90, 60], [45, 100, 60], [120, 80, 55], [200, 90, 60], [280, 80, 65], [320, 90, 65], [0, 0, 96], [0, 0, 96], [210, 30, 85]];
+function addConfetti(n, spread) {
+  for (let i = 0; i < n && confetti.length < 1400; i++) confetti.push({ x: rnd(-20, W + 20), y: spread ? rnd(-H, -10) : rnd(-40, -10), vy: rnd(.8, 1.9) * SC(), vx: rnd(-.35, .35),
+    rot: rnd(0, 6.3), vr: rnd(-.08, .08), fl: rnd(0, 6.3), vf: rnd(.06, .18), w: rnd(6, 11), h: rnd(3, 6), c: pick(CONF) });
+}
+function stepConfetti(k, dt) {
+  if (performance.now() < confettiUntil) { confAcc += 30 * dt / 1000; while (confAcc >= 1) { confAcc--; addConfetti(1, false); } }
+  for (let i = confetti.length - 1; i >= 0; i--) {
+    const p = confetti[i];
+    p.fl += p.vf * k; p.rot += p.vr * k; p.y += p.vy * k; p.x += (p.vx + Math.sin(p.fl * .7) * .7) * k;
+    if (p.y > H + 20) { confetti.splice(i, 1); continue; }
+    const cs = Math.cos(p.rot), sn = Math.sin(p.rot), f = Math.cos(p.fl);            // spin, and flutter as it turns over
+    dx.setTransform(DPR * cs, DPR * sn, -DPR * sn * f, DPR * cs * f, DPR * p.x, DPR * p.y);
+    dx.fillStyle = `hsl(${p.c[0]},${p.c[1]}%,${p.c[2] * (.6 + .4 * Math.abs(f))}%)`;
+    dx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+  }
+  dx.setTransform(DPR, 0, 0, DPR, 0, 0);
+}
+function ballDropStarts() { cheer(.08, 4); hint("🪩 The ball is dropping!", 4000); }
+
 /* ---------------------------------------------------------------- state & loop */
 let sim = 0, preview = false, partyDismissedFor = null, lastSec = null, partyStart = null, launchAcc = 0, lastT = performance.now();
 const CELEBRATE_MS = 30 * 60 * 1000;
@@ -485,7 +626,7 @@ function renderWorld(t, yr) {
 }
 function fmtAgo(ms) { const m = Math.floor(ms / 60000); return m < 60 ? `${m} min ago` : `${Math.floor(m / 60)}h ${m % 60}m ago`; }
 
-let worldTick = 0, lastMode = null, lastWhen = "";
+let worldTick = 0, lastMode = null, lastWhen = "", prevLeft = null;
 function frame(ts) {
   const dt = Math.min(100, ts - lastT); lastT = ts;
   const t = now(), st = state(t);
@@ -524,7 +665,20 @@ function frame(ts) {
   if (st.mode === "party" && S.fw === 2 && partyStart && performance.now() - partyStart < 75000) rate = 4.5;  // the finale always plays
   launchAcc += rate * dt / 1000;
   while (launchAcc >= 1) { launchAcc -= 1; launch({ big: st.mode === "party" && Math.random() < .18 }); }
-  stepFx(Math.min(4, dt / 16.667));
+  const k = Math.min(4, dt / 16.667);
+  stepFx(k);
+  // ------- ball drop
+  const ball = S.ball && (st.mode === "party" || st.left < BALL_SHOW);
+  if (ball !== dropOn) { dropOn = ball; document.body.classList.toggle("balldrop", ball); }
+  if (st.mode === "count" && S.ball && prevLeft > DROP_MS && st.left <= DROP_MS) ballDropStarts();
+  prevLeft = st.mode === "count" ? st.left : null;
+  const kick = !ball ? "Countdown to" : zone() === "America/New_York" ? "Times Square ball drop" : `Ball drop · ${cityOf(zone())}`;
+  if ($("kickTxt").textContent !== kick) $("kickTxt").textContent = kick;
+  if (ball || confetti.length) {
+    dcv.style.display = "block"; dx.clearRect(0, 0, W, H);
+    if (ball) drawDrop(st.mode === "party" ? 1 : Math.min(1, Math.max(0, 1 - st.left / DROP_MS)), st.mode === "party", st.year, ts / 1000);
+    stepConfetti(k, dt);
+  } else if (dcv.style.display !== "none") dcv.style.display = "none";
   // ------- world strip ~4x/second
   if (ts - worldTick > 250) { worldTick = ts; renderWorld(t, st.year); }
   requestAnimationFrame(frame);
@@ -536,6 +690,7 @@ function startParty(year) {
   launch({ type: "year", x: W / 2 });
   for (let i = 1; i < 10; i++) setTimeout(() => launch({ big: true }), i * 140);
   fanfare();
+  if (S.ball) { addConfetti(450, true); confettiUntil = performance.now() + 50000; cheer(.3, 7); }
 }
 $("partyBack").addEventListener("click", () => {
   const st = state(now()); if (st.mode === "party") partyDismissedFor = st.year;
@@ -547,12 +702,12 @@ function startPreview() {
   partyDismissedFor = null;
   const tz = zone(), y = yearIn(tz, Date.now());
   const target = midnightJan1(y + 1, tz);
-  sim = target - 15000 - Date.now(); preview = true;
+  sim = target - (S.ball ? 65000 : 15000) - Date.now(); preview = true;   // with the ball, show its whole minute
   $("badge").style.display = "block"; $("bTest").textContent = "■ Exit preview"; $("bTest").classList.add("on");
   if (!S.sound) hint("Tip: turn on 🔈 Sound for the full effect", 3500);
 }
 function exitPreview() {
-  sim = 0; preview = false; partyDismissedFor = null; lastMode = null;
+  sim = 0; preview = false; partyDismissedFor = null; lastMode = null; confetti.length = 0; confettiUntil = 0;
   $("badge").style.display = "none"; $("bTest").textContent = "▶ Preview"; $("bTest").classList.remove("on");
 }
 $("bTest").addEventListener("click", () => preview ? exitPreview() : startPreview());
@@ -562,6 +717,8 @@ function setFw(i) { S.fw = i; $("bFw").textContent = "🎆 " + FW[i]; save(); }
 $("bFw").addEventListener("click", () => setFw((S.fw + 1) % FW.length));
 function setGlow(i) { S.glow = i; document.body.classList.remove("glow1", "glow2"); if (i) document.body.classList.add("glow" + i); $("bGlow").textContent = "✨ " + GLOW[i]; save(); }
 $("bGlow").addEventListener("click", () => setGlow((S.glow + 1) % GLOW.length));
+function setBall(on) { S.ball = on; const b = $("bBall"); b.textContent = on ? "🪩 Ball drop on" : "🪩 Ball drop off"; b.classList.toggle("on", on); save(); }
+$("bBall").addEventListener("click", () => setBall(!S.ball));
 $("bSound").addEventListener("click", () => setSound(!S.sound));
 $("bColor").addEventListener("click", nextColor);
 function toggleFull() {
@@ -587,6 +744,7 @@ addEventListener("keydown", e => {
   const k = e.key.toLowerCase();
   if (k === "f") toggleFull(); else if (k === "s") setSound(!S.sound); else if (k === "c") nextColor();
   else if (k === "g") setGlow((S.glow + 1) % GLOW.length); else if (k === "w") setFw((S.fw + 1) % FW.length); else if (k === "p") (preview ? exitPreview() : startPreview());
+  else if (k === "b") setBall(!S.ball); else if (k === "arrowright" && preview) sim += 10000;
   else if (k === "escape" && preview) exitPreview(); else if (k === "?" || k === "h") $("help").style.display = "flex";
 });
 // auto-hide controls
@@ -603,7 +761,7 @@ let lock = null;
 async function keepAwake() { try { if ("wakeLock" in navigator && document.visibilityState === "visible") lock = await navigator.wakeLock.request("screen"); } catch (e) {} }
 document.addEventListener("visibilitychange", keepAwake); keepAwake();
 
-applyColor(); setFw(S.fw); setGlow(S.glow); setSound(false);
+applyColor(); setFw(S.fw); setGlow(S.glow); setBall(S.ball); setSound(false);
 if (qs.has("test")) startPreview();
 window.__nye = { state: () => state(now()), midnightJan1, startPreview, exitPreview, get sim() { return sim; } };
 requestAnimationFrame(frame);
